@@ -1,0 +1,42 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+fakenews/
+
+# Large datasets, embeddings, pickles and model checkpoints (exceed GitHub 100 MB limit)
+data/*.csv
+data/*.parquet
+*.pkl
+*.joblib
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.h5
+*.whl
+embeddings/
+*_checkpoints/
+longformer_holdout_TabelaII/
+mlruns/
+outputs/
+temp_extraction/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

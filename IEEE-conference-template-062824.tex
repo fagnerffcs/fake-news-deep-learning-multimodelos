@@ -1,0 +1,499 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\usepackage{url}
+\usepackage{tabularx}
+\begin{document}
+
+\title{Classificação de Fake News Utilizando Deep Learning: Uma Abordagem Multimodelos}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Silva, Fagner Fernandes Candido da}
+\IEEEauthorblockA{\textit{Centro de Informática} \\
+\textit{UFPE}\\
+Recife, Brasil \\
+ffcs@cin.ufpe.br}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Zanchettin, Cleber}
+\IEEEauthorblockA{\textit{Centro de Informática} \\
+\textit{UFPE}\\
+Recife, Brasil \\
+cz@cin.ufpe.br}
+}
+
+\maketitle
+
+\begin{abstract}
+\textbf{Contexto:} A disseminação de \textit{fake news} em plataformas digitais motiva o uso de modelos de Processamento de Linguagem Natural (PLN) e \textit{Deep Learning}. Entretanto, métricas acima de 98\% obtidas em validações intra-dataset (\textit{holdout}) frequentemente mascaram a fragilidade desses modelos diante de domínios inéditos.
+\textbf{Objetivo:} Avaliar de forma rigorosa a generalização sob mudança de domínio, a confiabilidade probabilística e a auditabilidade de seis abordagens de classificação de \textit{fake news}, propondo um sistema final calibrado.
+\textbf{Método:} Conduziu-se um experimento quantitativo sobre quatro datasets públicos consolidados (76.537 registros), comparando classificadores clássicos (\textit{Bag of Words}+Naive Bayes, TF-IDF+Regressão Logística, GloVe 300d+Random Forest e GloVe 100d+XGBoost) e \textit{Transformers} (DistilBERT e Longformer). Adotou-se o protocolo \textit{Leave-One-Dataset-Out} (LODO) em contraste ao \textit{holdout} 80/20, combinado a mascaramento de entidades nomeadas (NER) contra vazamento de fonte, otimização intra-treino com Optuna, \textit{ensemble} por \textit{stacking} com calibração isotônica e explicabilidade via SHAP.
+\textbf{Resultados:} Na transição de \textit{holdout} para LODO pré-otimização, o Longformer registrou a menor queda em acurácia (98,65\% para 83,08\%, $\Delta = -15{,}57$ p.p.) frente ao BERT (96,95\% para 76,32\%, $\Delta = -20{,}63$ p.p.), mantendo a liderança no LODO pós-otimização (78,03\%) e a melhor qualidade probabilística global (Brier = 0,0976; NLL = 0,4785; AUPRC = 0,9282). O baseline TF-IDF+LR mostrou-se competitivo (NLL = 0,6070; ECE = 8,99\%). Embora os \textit{Transformers} exibam superconfiança local (ECE $>$ 14\%), o \textit{stacking} isotônico reduziu o ECE para 0,16\% com F1-score de 0,8924. A ablação NER reduziu a acurácia em menos de 1 p.p. (94,32\% para 93,53\%).
+\textbf{Conclusão:} Avaliações realistas exigem validação \textit{cross-domain} (LODO), calibração probabilística e auditabilidade. A combinação de Longformer, mitigação de viés de fonte e calibração isotônica oferece um arcabouço robusto e confiável para cenários reais de detecção de desinformação.
+\end{abstract}
+
+\begin{IEEEkeywords}
+deep learning, rnn, transformers, multimodel.
+\end{IEEEkeywords}
+
+\section{Introdução}
+
+O advento da internet trouxe uma gama de  impactos transformadores para a sociedade moderna, proporcionando acesso amplo e democratizado à informação. Esta revolução digital impulsionou empresas a digitalizarem seus produtos e serviços para se adaptarem às mudanças tecnológicas e manterem sua competitividade no mercado \cite{b2}. Como consequência desse avanço tecnológico, testemunhamos o surgimento massivo das redes sociais online (OSN - Online Social Networks), com destaque especial para as redes sociais multimídia (MSN - Multimedia Social Networks), que se concentram na experiência de compartilhamento de conteúdo multimídia \cite{b3}.
+
+Embora as redes sociais online e multimídia ofereçam vantagens significativas em termos de comunicação e avanço tecnológico, essas inovações também trouxeram impactos severos no aspecto social. A facilidade de criação e disseminação de conteúdo nas plataformas digitais criou um ambiente propício para a propagação de informações não verificadas, rumores e, consequentemente, fake news.
+
+O artigo original \cite{b1} busca analisar o desempenho de diferentes abordagens de processamento de linguagem natural utilizando uma combinação entre diferentes modelos com word embeddings pré-treinados. Ele utilizou como base para essa análise um modelo híbrido de deep learning para detecção de fake news, combinando arquiteturas como CNN, Bidirectional LSTM e ResNet com word embeddings pré-treinados (Word2Vec, GloVe e fastText). Para mitigar desequilíbrios de classes, os autores aplicaram aumento de dados via back-translation (tradução reversa inglês-alemão-inglês). O pré-processamento incluiu etapas como remoção de pontuação, stopwords, lematização e tokenização.
+
+Esse estudo, entretanto, revisita alguns modelos tradicionais como o Árvores Aleatórias (Random Forest), Naive Bayes, XGBoost, Regressão Logística com word embeddings específicos (Glove com 300 e 100 dimensões) assim como grandes modelos de linguagem (Large Language Models - LLM), BERT (DistilBERT e Longformer) com intuito de verificar o desempenho desses modelos na identificação de notícias falsas (fake news).
+
+O modelo \textit{Transformer} é considerado o estado da arte em processamento de linguagem natural \cite{b12}. Entretanto, resultados acima de 98\% em cenários intra-dataset (\textit{holdout}) não garantem robustez quando o domínio de teste muda — como ocorre na prática, onde fontes, temas e estilos editoriais evoluem continuamente. Assim, em vez de apenas comparar modelos, este artigo investiga três questões de pesquisa centrais:
+\begin{itemize}
+    \item \textbf{Q1 (Generalização):} Quem mantém desempenho quando o domínio muda (\textit{holdout} vs. \textit{Leave-One-Dataset-Out} — LODO)?
+    \item \textbf{Q2 (Confiabilidade):} Quando o modelo estima 90\% de confiança, ele realmente acerta 90\% das vezes (calibração probabilística)?
+    \item \textbf{Q3 (Robustez a atalhos e auditabilidade):} O modelo aprende padrões linguísticos genuínos ou memoriza nomes de veículos e entidades?
+\end{itemize}
+
+Em relação ao artigo original \cite{b1}, as principais contribuições deste trabalho são apresentadas em ordem de impacto:
+\begin{itemize}
+    \item \textbf{Avaliação realista e rigorosa:} protocolo LODO combinado à mitigação de vazamento de fonte (\textit{source leakage}) via mascaramento de entidades nomeadas (NER);
+    \item \textbf{Robustez sob \textit{domain shift}:} evidência empírica de que o Longformer apresenta menor degradação e melhor escalabilidade com mais dados frente a modelos clássicos e BERT de contexto curto;
+    \item \textbf{Engenharia de confiabilidade:} diagnóstico de superconfiança nos \textit{Transformers} e mitigação por \textit{stacking} com calibração isotônica (reduzindo o ECE para 0,16\%);
+    \item \textbf{Auditabilidade:} análise de interpretabilidade via SHAP para inspecionar os termos que direcionam as decisões.
+\end{itemize}
+
+\subsection{Caracterização do estudo}
+
+Os datasets utilizados para esse experimento foram quatro datasets públicos: ISOT Fake News, Fake News Dataset, Fake or Real News e Fake News Detection Dataset, totalizando 76.537 de registros analisados. A distribuição da quantidade de notícias em cada dataset está presente na figura \ref{fig:fake-news-dataset}.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.0\linewidth]{img/fake-news-datasets.png}
+    \caption{Fake News Dataset}
+    \label{fig:fake-news-dataset}
+\end{figure}
+
+No artigo original, foi feito uma comparação com trabalhos anteriores que utilizaram TF-IDF, SVM, Random Forest e LSTMs unidirecionais. O desenho da arquitetura proposta está reprsentado na figura \ref{fig:lstm-bidirecional}. Por sua vez, os resultados de Ahmed et al. \cite{b6} e Kaliyar et al. \cite{b7} foram replicados e comparados, atestando a superioridade do modelo proposto. Além disso, foram testadas combinações de embeddings (Word2Vec, GloVe, fastText) e arquiteturas (CNN, Bidirectional LSTM, ResNet), em conjunto com  ajustes de hiperparâmetros (batch size: 32–512; otimizadores: Adamax).
+
+Nesse estudo, durante o processo de treinamento/teste foi utilizado a técnica de reamostragem chamada de Leave-One-Dataset-Out (LODO) em combinação com procedimento padrão de holdout. Esse processo é caracterizado pela forma como os dados são separados (80\% para treinamento e 20\% para teste). O LODO, por sua vez, é indicado por sua robustez estatística para dados inéditos \cite{b14}. Sendo assim, o modelo é treinado com base em três datasets, sendo testado num quarto dataset completamente inédito. Isso permite averiguar a capacidade do modelo em generalizar com novos dados tal qual aconteceria no mundo real.
+
+Para mitigar o vazamento de dados (data leakage) \cite{b19} e garantir o desempenho ótimo, todos os modelos foram submetidos à otimização de hiperparâmetros utilizando o Optuna em um subconjunto de treinamento. De acordo com \cite{b13} os efeitos do vazamento de dados no contexto de aprendizagem de máquina interferem diretamente na integridade no desenvolvimento do modelo, o que por sua vez possui efeitos pervasivos na sua confiabilidade e robustez. 
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/arquitetura-original.png}
+    \caption{Arquitetural LSTM Bidirecional}
+    \label{fig:lstm-bidirecional}
+\end{figure}
+
+\section{Reavaliando o estudo com uma proposta multimodelo}
+
+A crescente propagação de notícias falsas em plataformas digitais tem motivado o desenvolvimento de abordagens automatizadas de detecção baseadas em técnicas de Processamento de Linguagem Natural (PLN) e Aprendizado de Máquina. Este trabalho apresenta e compara seis abordagens distintas para a classificação de notícias verdadeiras e falsas, utilizando diferentes formas de representação textual e algoritmos de aprendizado supervisionado. O objetivo é avaliar a eficácia de métodos clássicos e contemporâneos na tarefa de detecção de fake news.
+
+A primeira abordagem emprega a representação \textit{Bag of Words} (BoW) combinada com o classificador \textit{Naive Bayes}, uma técnica estatística tradicional amplamente utilizada em problemas de classificação textual. A segunda abordagem utiliza o modelo \textit{Term Frequency-Inverse Document Frequency} (TF-IDF) associado à \textit{Regressão Logística}, que busca capturar a importância relativa de palavras em documentos.
+
+A terceira abordagem explora representações semânticas de palavras utilizando vetores pré-treinados com \textit{Glove} com 300 dimensões, combinados com o algoritmo \textit{Random Forest}, visando capturar relações semânticas mais profundas no texto. Em seguida, é apresentada uma alternativa com o modelo de vetorização \textit{GloVe} com 100 dimensões aliado ao classificador \textit{XGBoost}, com o objetivo de explorar um modelo robusto de embeddings e um algoritmo eficiente para aprendizado supervisionado.
+
+Por fim, a abordagem mais recente é baseada no modelo \textit{BERT} (\textit{Bidirectional Encoder Representations from Transformers}), que realiza \textit{fine-tuning} a partir de pesos pré-treinados em grandes corpora, representando o estado da arte em tarefas de PLN. Essa abordagem visa capturar as nuances contextuais das palavras por meio de atenção bidirecional. Para fins de comparação, utilizamos dois modelos distintos DistilBERT (distilbert-base-uncased) e Longformer (allenai/longformer-base-4096).
+
+\begin{table}[ht]
+\centering
+\caption{Resumo das Abordagens, Hiperparâmetros e Melhorias}
+\begin{tabular}{|p{1.25cm}|p{2cm}|p{1.5cm}|p{2.5cm}|}
+\hline
+\textbf{Abordagem} & \textbf{Hiperparâmetros} & \textbf{Descrição} & \textbf{Melhorias} \\
+\hline
+Naive Bayes + BoW  & Tipo de vetor: binário ou contagem \newline Remoção de stopwords & Representação simples baseada na frequência de palavras & Aplicar seleção de características (ex: \textit{chi-square}), usar n-gramas, combinar com TF-IDF \\
+\hline
+TF-IDF + Logistic Regression & Regularização: L1/L2 \newline C (parâmetro de penalização) \newline N-gramas: (1,2) & Ponderação das palavras com base na frequência inversa & Ajuste de hiperparâmetros com \textit{Grid Search}, uso de \textit{stemming} ou \textit{lemmatization}, engenharia de features adicionais \\
+\hline
+Random Forest + Glove 300d +  & Número de árvores: 100-500 \newline Vetores: 300 dimensões & Média dos embeddings das palavras para representar o texto & Utilizar embeddings específicos do domínio, usar técnicas como \textit{Doc2Vec}, ajustar o número de árvores e profundidade \\
+\hline
+XGBoost + GloVe 100d & Learning rate, número de estimadores, profundidade máxima & Vetores GloVe pré-treinados (ex: 300D) agregados por média & Testar agregações alternativas (ex: soma ponderada), ajuste fino de hiperparâmetros com \textit{Optuna}, uso de embeddings contextuais \\
+\hline
+BERT + Fine Tuning & Learning rate (ex: $2e^{-5}$), batch size, número de épocas & Modelo pré-treinado com fine-tuning sobre o corpus & Experimentar variantes como RoBERTa, aplicar técnicas de data augmentation, usar scheduler de taxa de aprendizado \\
+\hline
+Longformer + Fine Tuning & Learning rate ($2e^{-5}$), batch size, número de épocas & Modelo pré-treinado com fine-tuning sobre o corpus & Experimenta variantes como longformer-large-4096. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Metodologia}
+
+Adotando a abordagem experimental quantitativa descrita por Wohlin \textit{et al.} \cite{b20}, este estudo foi estruturado para avaliar o desempenho de generalização de algoritmos de Deep Learning na detecção de desinformação. O experimento define como variáveis independentes as arquiteturas dos modelos (Clássicos vs. Transformers) e as estratégias de representação (BoW vs. Embeddings Contextuais), enquanto as variáveis dependentes são avaliadas por três grupos de  métricas: as de decisão, as de discriminação e as de calibração/incerteza.
+
+O primeiro grupo é composto por acurácia, precisão, recall, f1-score e Matthews Correlation Coefficient (MCC). Esse grupo avalia a decisão final do classificador após o corte (threshold) de probabilidade, ou seja, se o modelo acertou o rótulo ou não. Devido ao balanceamento das classes durante o experimento usando o LODO foi incluido o MCC por ser matematicamente mais seguro que o F1-Score \cite{b21}.
+
+O segundo grupo é formado pelas métricas Area Under the Receiver Operating Characteristic (AUROC) e Area Under the Precision-Recall Curve (AUPRC). O seu papel no experimento é avaliar a capacidade do modelo de separar as classes, independentemente do limiar de corte. Como a AUROC pode ser otimista demais em cenários onde há um desbalanceamento de classes, acrescentamos o AUPRC como forma de comprovação da robustez do modelo conforme demonstrado por Davis \& Goadrich \cite{b22}.
+
+Por fim, o terceiro tem como presentes as métricas: Brier Score, Negative Log Likelihood (NLL) e Expected Calibration Error (ECE). Elas avaliam a confiabilidade da probabilidade predita. Dada a tendência de modelos neurais profundos apresentarem overconfidence em domínios desconhecidos, reportamos o ECE e o Brier Score para validar a confiabilidade probabilística do sistema, requisito essencial para aplicações de Trustworthy AI como descrito por Guo \textit{et al.} \cite{b17}.
+
+O estudo confronta duas abordagens distintas. A primeira utiliza modelos clássicos (Naive Bayes, Logistic Regression, XGBoost) alimentados por vetores estáticos (GloVe). A segunda emprega o estado da arte em Deep Learning com Transformers, destacando-se o uso do modelo Longformer. Este último foi selecionado por sua capacidade de processar sequências longas (até 4.096 tokens), superando a limitação de 512 tokens do BERT padrão, permitindo a captura de incoerências semânticas em textos extensos.
+
+Para garantir a validade interna e mitigar vieses de seleção, o protocolo experimental foi dividido em três etapas controladas: (A) Pré-processamento com mitigação de viés de fonte; (B) Modelagem comparativa; e (C) Validação cruzada agnóstica ao domínio (LODO).
+
+Atendendo à necessidade de avaliar a generalização robusta em cenários do mundo real, abandonamos a validação tradicional intra-dataset (Holdout) em favor da estratégia Leave-One-Dataset-Out (LODO). O modelo foi treinado na combinação de três datasets e testado no quarto dataset, garantindo que nenhuma notícia da fonte de teste fosse vista durante o treinamento.
+
+Para evitar que os modelos aprendessem atalhos baseados apenas no nome do veículo de mídia (ex:``CNN" ou ``Reuters" associados sempre a notícias reais), aplicamos um pré-processamento de Mascaramento de Entidades Nomeadas (NER), substituindo referências a organizações e pessoas por tokens genéricos (ex: $<$ORG$>$, $<$PERSON$>$) antes da vetorização.
+
+A hipótese central deste estudo é que modelos baseados em mecanismos de atenção esparsa e janelas de contexto estendidas (Longformer) apresentam robustez estatisticamente superior aos modelos clássicos e Transformers de contexto curto (BERT) em cenários de mudança de domínio (Cross-Dataset), mitigando o overfitting observado em validações tradicionais.
+
+\subsection{Configuração Experimental e Reprodutibilidade}
+
+Para assegurar replicabilidade, todos os experimentos foram conduzidos com semente aleatória fixa (\texttt{random\_state=42}, \texttt{seed=42}) e rastreados localmente via MLflow. As principais configurações do pipeline são resumidas a seguir:
+\begin{itemize}
+    \item \textbf{Pré-processamento e NER:} remoção de ruídos e mascaramento de entidades nomeadas (\texttt{ORG}, \texttt{PERSON}, \texttt{GPE}) utilizando o modelo \texttt{en\_core\_web\_sm} (spaCy 3.7.1) antes da vetorização.
+    \item \textbf{Representações estáticas:} vetores pré-treinados Stanford GloVe 6B de 100 dimensões (XGBoost) e 300 dimensões (Random Forest), agregados pela média dos tokens.
+    \item \textbf{Transformers:} \texttt{distilbert-base-uncased} (\texttt{max\_length=128}, 1 época, \texttt{batch\_size=64} no cenário padrão) e \texttt{allenai/longformer-base-4096} (janela estendida até 1.024 tokens no \textit{fine-tuning} otimizado por restrição de memória GPU, 1 época).
+    \item \textbf{Otimização (Optuna):} busca bayesiana executada exclusivamente no conjunto de treino, sem acesso ao dataset de teste LODO. Os melhores hiperparâmetros encontrados foram: NB (\texttt{ngram=(1,2)}, \texttt{max\_features=15670}, $\alpha=0{,}1157$); LR (\texttt{ngram=(1,3)}, \texttt{max\_features=16080}, $C=7{,}8663$, penalidade L1); RF (\texttt{n\_estimators=250}, \texttt{max\_depth=16}, \texttt{max\_features=log2}); XGBoost (\texttt{lr=0.1568}, \texttt{max\_depth=10}, \texttt{n\_estimators=297}); e Longformer (\texttt{lr=3.42e-5}, \texttt{batch\_size=8}).
+    \item \textbf{Artefatos:} notebooks, scripts, metadados, tabelas CSV, logs do Optuna e instruções de execução estão disponibilizados no repositório do projeto sob licença MIT.
+\end{itemize}
+
+\subsection{Ameaças à Validade}
+
+Seguindo a taxonomia de Wohlin \textit{et al.} \cite{b20}, destacam-se quatro ameaças principais:
+\begin{itemize}
+    \item \textbf{Validade Interna:} o custo computacional dos \textit{Transformers} impôs restrições de épocas (1 época no LODO completo) e comprimento máximo efetivo no Longformer (1.024 tokens). Além disso, a otimização de hiperparâmetros intra-treino pode induzir sobreajuste específico às fontes de treinamento.
+    \item \textbf{Validade Externa:} os quatro datasets analisados são predominantemente em língua inglesa e focados em notícias políticas/gerais; a generalização para outros idiomas, plataformas curtas (redes sociais) ou domínios especializados exige validação adicional.
+    \item \textbf{Validade de Construto:} a calibração foi avaliada por ECE, Brier Score e NLL, mas o ECE depende da discretização em \textit{bins}. Mitigou-se esse risco combinando métricas globais (Brier/NLL) e curvas de confiabilidade.
+    \item \textbf{Validade de Conclusão:} apesar do grande volume total (76.537 registros) e dos intervalos de confiança de 95\% estreitos reportados na Tabela \ref{tab:lodo_metrics}, os datasets possuem tamanhos desiguais (o ISOT representa cerca de 59\% do corpus), o que influencia a variância observada entre \textit{folds} LODO.
+\end{itemize}
+
+\section{Análise dos Resultados}
+
+A comparação entre as abordagens visa evidenciar as vantagens e limitações de modelos tradicionais frente a modelos baseados em aprendizado profundo, além de propor possíveis caminhos para melhorias futuras.
+
+A análise a seguir está estruturada em três atos que respondem às questões Q1--Q3: (1) o cenário \textit{holdout} como ponto de partida didático e enganoso; (2) o protocolo LODO como teste de fogo de generalização sob mudança de domínio; e (3) confiabilidade probabilística (\textit{stacking} calibrado) e auditabilidade (ablação NER e SHAP).
+
+\subsection{Ato 1 --- O ``Golpe do 98\%'': Por que o Cenário Padrão Engana}
+
+O primeiro ponto desta análise é mostrar que o problema central não é apenas ``qual modelo é melhor'', mas ``qual protocolo de validação mede o mundo real''. Como linha de base didática intra-dataset (\textit{holdout} 80/20 estratificado), a Tabela \ref{tab:resultados-pre-holdout} exibe um cenário confortável: até classificadores clássicos (TF-IDF + LR: 96,24\%) parecem excelentes, enquanto BERT (96,95\%) e Longformer (98,65\%) aproximam-se da perfeição. Ressalta-se que a igualdade entre acurácia, precisão, recall e F1-score nessa etapa decorre diretamente do balanceamento exato das classes no dataset consolidado (50\% para cada classe).
+
+Entretanto, para o objetivo central deste estudo, esse resultado vale pouco: a detecção de \textit{fake news} é essencialmente um problema de \textbf{mudança de domínio} (\textit{domain shift}), no qual mudam fontes, temas, estilo editorial e agenda. Quando treino e teste pertencem aos mesmos datasets, o \textit{holdout} tende a premiar a memorização de estilo e de fonte em vez da capacidade de generalização.
+
+\subsection{Ato 2 --- O ``Teste de Fogo'': LODO Revela o que Sobrevive Fora do Domínio (Q1)}
+
+Como \textit{proxy} realista de produção, o protocolo LODO treina cada modelo em três datasets e testa no quarto dataset completamente inédito (Tabela \ref{tab:resultados-pre-lodo}). Sob essa condição hostil, todos os modelos sofrem quedas severas — inclusive os que pareciam estado da arte:
+\begin{itemize}
+    \item \textbf{Longformer (menor degradação):} cai de 98,65\% para 83,08\% em acurácia ($\Delta = -15{,}57$ p.p.; $\Delta\text{F1} = -15{,}79$ p.p.), consolidando-se como o candidato natural para generalização sob \textit{domain shift}.
+    \item \textbf{BERT (perfil conservador):} cai de 96,95\% para 76,32\% ($\Delta = -20{,}63$ p.p.; $\Delta\text{F1} = -22{,}50$ p.p.), exibindo precisão superior ao recall (78,76\% vs. 72,36\%). Esse comportamento conservador indica que, quando o BERT acusa uma notícia como falsa, tende a acertar mais — característica útil em aplicações onde o custo de um falso positivo é elevado.
+    \item \textbf{Clássicos:} TF-IDF + LR recua de 96,24\% para 73,94\% ($\Delta = -22{,}30$ p.p.), mas ainda supera BoW + NB (69,77\%, $\Delta = -17{,}87$ p.p.), GloVe 100d + XGBoost (68,44\%, $\Delta = -19{,}64$ p.p.) e GloVe 300d + RF (66,68\%, $\Delta = -21{,}92$ p.p.).
+\end{itemize}
+
+Em síntese, \textbf{o ranking muda quando o teste vira realista: generalização domina.}
+
+\begin{table}[ht]
+\centering
+\caption{Matriz de Avaliação dos Modelos - Pré-Otimização com Holdout}
+\label{tab:resultados-pre-holdout}
+\begin{tabularx}{\columnwidth}{|X|c|c|c|c|}
+\hline
+\textbf{Modelo} & \textbf{Acurácia} & \textbf{Precisão} & \textbf{Recall} & \textbf{F1-score} \\
+\hline
+Naive Bayes + BoW & 87.63\% & 87.66\% & 87.63\% & 87.63\% \\
+\hline
+LR + TF-IDF        & 96.24\% & 96.24\% & 96.24\% & 96.24\% \\
+\hline
+RF + Glove (300d)  & 88.60\% & 88.73\% & 88.59\% & 88.66\% \\
+\hline
+XGBoost + GloVe (100d) & 88.08\% & 88.11\% & 88.07\% & 88.07\% \\
+\hline
+BERT               & 96.95\% & 96.95\% & 96.95\% & 96.95\% \\
+\hline
+Longformer         & 98.65\% & 98.65\% & 98.65\% & 98.65\% \\
+\hline
+\end{tabularx}
+\end{table}
+
+Contudo precisamos destacar que os números encontrados por etapa inicial continham um sério problema: a utilização de um holdout simples fez com que os conjuntos de treinamento e teste compartilhassem as mesmas características de domínio, o que fez o modelo memorizar padrões específicos daquele dataset, caindo assim num cenário de sobreajuste (overfitting).
+
+\begin{table}[ht]
+\centering
+\caption{Matriz de Avaliação dos Modelos - Pré-Otimização com LODO}
+\label{tab:resultados-pre-lodo}
+\begin{tabularx}{\columnwidth}{|X|c|c|c|c|}
+\hline
+\textbf{Modelo} & \textbf{Acurácia} & \textbf{Precisão} & \textbf{Recall} & \textbf{F1-Score} \\
+\hline
+Naive Bayes + BoW & 69.77\% & 72.00\% & 70.01\% & 68.99\% \\
+\hline
+LR + TF-IDF       & 73.94\% & 76.95\% & 74.10\% & 73.12\% \\
+\hline
+RF + Glove (300d) & 66.68\% & 68.66\% & 66.89\% & 65.70\% \\
+\hline
+XGBoost + GloVe (100d) & 68.44\% & 70.45\% & 68.66\% & 67.58\% \\
+\hline
+BERT              & 76.32\% & 78.76\% & 72.36\% & 74.44\% \\
+\hline
+Longformer        & 83.08\% & 84.05\% & 82.98\% & 82.86\% \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Otimização de Hiperparâmetros (Optuna) e LODO Pós-Otimização}
+
+Conforme demonstrado por Akiba \textit{et al.} \cite{b8}, o framework Optuna permite automatizar a busca de hiperparâmetros de maneira eficiente. Neste estudo, a otimização foi conduzida exclusivamente dentro do conjunto de treinamento (sem acesso ao dataset de teste do LODO), evitando vazamento de dados (\textit{data leakage}) \cite{b13}. A Tabela \ref{tab:resultados-pos-lodo} consolida o desempenho obtido diretamente no protocolo LODO após o ajuste dos hiperparâmetros.
+
+\begin{table}[htbp]
+\caption{Matriz de Avaliação dos Modelos - Pós-Otimização com LODO}
+\centering
+\begin{tabularx}{\columnwidth}{|X|c|c|c|c|}
+\hline
+\textbf{Modelo} & \textbf{Acurácia} & \textbf{Precisão} & \textbf{Recall} & \textbf{F1-Score} \\
+\hline
+Naive Bayes + BoW & 66.78\% & 69.39\% & 66.79\% & 65.45\% \\
+\hline
+LR + TF-IDF & 74.26\% & 78.72\% & 74.26\% & 73.06\% \\
+\hline
+RF + Glove (300d) & 68.11\% & 71.89\% & 68.18\% & 66.74\% \\
+\hline
+XGBoost + GloVe (100d) & 69.48\% & 71.70\% & 69.54\% & 68.67\% \\
+\hline
+BERT + Fine-Tuning & 74.90\% & 80.14\% & 74.83\% & 73.43\% \\
+\hline
+Longformer + Fine-Tuning & 78.03\% & 82.25\% & 77.97\% & 76.88\% \\
+\hline
+\end{tabularx}
+\label{tab:resultados-pos-lodo}
+\end{table}
+
+Comparando as Tabelas \ref{tab:resultados-pre-lodo} e \ref{tab:resultados-pos-lodo}, observa-se um achado importante: a otimização bayesiana intra-treino beneficiou os modelos clássicos baseados em embeddings e TF-IDF em acurácia — RF + GloVe 300d ($\Delta = +1{,}42$ p.p.), XGBoost + GloVe 100d ($\Delta = +1{,}05$ p.p.) e LR + TF-IDF ($\Delta = +0{,}32$ p.p.) —, mas provocou retração em NB + BoW ($\Delta = -2{,}99$ p.p.), BERT ($\Delta = -1{,}42$ p.p.) e Longformer ($\Delta = -5{,}05$ p.p.). Isso evidencia que ajustar hiperparâmetros agressivamente sem validação cruzada entre domínios pode induzir sobreajuste às fontes de treino. Ainda assim, o \textbf{Longformer} mantém a liderança no cenário LODO pós-otimização (78,03\% de acurácia, 82,25\% de precisão e 76,88\% de F1-score), seguido pelo BERT com perfil novamente conservador (80,14\% de precisão vs. 74,83\% de recall).
+
+\subsection{Comparação das Curvas - ROC}
+
+Após aplicar a otimização dos modelos, pode se notar na figura \ref{fig:roc-curve} que todos os modelos tiveram uma melhoria significativa no processo de classificação das notícias entre reais e falsas. Isso mostra que a capacidade de discriminação dos modelos teve um desempenho acima de 90\%, o que é considerado um percentual elevado. Embora a Regressão Logística com TF-IDF tenha apresentado uma boa discriminação (83.60\%), ela foi superada pelo Longformer (93.20\%), confirmando a superioridade dos Transformers em generalização.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.0\linewidth]{img/curva-roc.png}
+    \caption{Gráfico da Área sobre a Curva ROC}
+    \label{fig:roc-curve}
+\end{figure}
+
+\subsection{Análise da Curva de Aprendizagem (Escalabilidade)}
+
+A Figura \ref{fig:learning-curve} avalia como o desempenho (\textit{F1-Macro}) evolui com o aumento do número de amostras de treinamento. Observa-se um padrão claro de escalabilidade: em regimes pequenos ($\sim$250 amostras), os classificadores lineares (TF-IDF + LR e BoW + NB) dominam com folga ($\sim$0,79--0,81), enquanto BERT e Longformer partem de patamares baixos ($\sim$0,34). Contudo, acima de 1.250 amostras, o \textbf{Longformer acelera expressivamente} — saltando de $\sim$0,74 para $\sim$0,89 em $\sim$2.550 amostras — e ultrapassa o BERT ($\sim$0,82) e os modelos baseados em GloVe ($\sim$0,81). Isso demonstra que a vantagem do Longformer não se deve apenas à arquitetura, mas também à sua maior capacidade de aproveitar o crescimento do volume de dados.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.0\linewidth]{img/experimentos/curva-aprendizagem.png}
+    \caption{Curva de Aprendizagem (\textit{F1-Macro} vs. número de amostras de treino)}
+    \label{fig:learning-curve}
+\end{figure}
+
+\subsection{Ato 3: Curva de Calibração e Precisão-Sensibilidade (Q2)}
+
+A Figura \ref{fig:curva-calibracao} (\textit{Reliability Diagram}) avalia se a probabilidade de confiança reportada pelo modelo condiz com a realidade (ex.: quando o modelo indica 70\% de certeza, acerta cerca de 70\% das vezes). A linha diagonal pontilhada representa a calibração perfeita.
+
+\textbf{Trade-off calibração $\neq$ acurácia:} O modelo com a melhor calibração (menor ECE) foi o Random Forest ($\text{ECE} = 5{,}88\%$), apesar de apresentar o pior F1-Macro (0,6724). Em termos de \textit{Trustworthy AI}, isso reforça que calibrar bem não significa decidir melhor — embora modelos mais calibrados sejam excelentes referências ou componentes de \textit{ensemble}.
+
+\textbf{Problema da superconfiança nos \textit{Transformers}:} O BERT apresentou calibração ruim ($\text{ECE} = 21{,}20\%$), atribuindo probabilidades extremas mesmo em erros. O Longformer também exibiu erro de calibração local elevado ($\text{ECE} = 14{,}65\%$), exigindo pós-processamento probabilístico antes do uso em sistemas críticos.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.0\linewidth]{img/reliability-diagram.png}
+    \caption{Curva de Calibração (\textit{Reliability Diagram})}
+    \label{fig:curva-calibracao}
+\end{figure}
+
+Diferente da ROC, a curva da figura \ref{fig:pr-curve} foca no desempenho da classe positiva (Fake News), sendo crucial quando o custo de um Falso Positivo é alto.
+
+Observação: O Longformer mantém a precisão alta mesmo conforme o Recall aumenta (AUPRC = 0.9282). Isso significa que ele consegue recuperar a grande maioria das notícias falsas sem aumentar drasticamente o número de alarmes falsos (notícias verdadeiras classificadas como falsas).
+
+Queda de Desempenho: Os modelos baseados em GloVe 100d (XGBoost) e Glove 300d (RF) mostram uma queda rápida na precisão conforme tentam recuperar mais exemplos, indicando que os embeddings estáticos podem estar falhando em capturar as nuances semânticas necessárias para distinguir fake news sutis em novos domínios.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.0\linewidth]{img/pr-curve.png}
+    \caption{Curva Precisão-Sensibilidade}
+    \label{fig:pr-curve}
+\end{figure}
+
+\subsection{Proposta Final — Engenharia de Confiabilidade: Ensemble Calibrado (Stacking)}
+
+Não basta acertar: para uso em produção, o sistema precisa ser confiável em suas estimativas de probabilidade e auditável. As evidências de Q1 e Q2 convergem, portanto, para a \textbf{proposta final} deste estudo: um \textit{ensemble} por \textit{stacking} (empilhamento) com calibração pós-processamento. Para mitigar a superconfiança observada nos \textit{Transformers} individuais (ECE $>$ 14\%), utilizamos as probabilidades preditas pelos modelos base (TF-IDF + LR, XGBoost, BERT e Longformer) como \textit{features} de entrada para um meta-learner baseado em Regressão Logística, seguido de calibração via Regressão Isotônica.
+
+Optou-se pela Regressão Isotônica \cite{b15} devido à sua natureza não-paramétrica, que permite corrigir distorções complexas na curva de confiabilidade dos modelos de Deep Learning sem assumir uma distribuição sigmoidal a priori \cite{b16}. Essa abordagem é particularmente eficaz para mitigar a superconfiança observada em arquiteturas baseadas em Transformers \cite{b17}, resultando na minimização drástica do Expected Calibration Error (ECE).
+
+O \textit{stacking} calibrado (Figura \ref{fig:stacking}) atingiu acurácia e F1-score de \textbf{89,24\%} (superando o melhor modelo individual, Longformer, com F1-Macro de 0,8894 na Tabela \ref{tab:lodo_metrics}), confirmando que a combinação de representações esparsas (TF-IDF) e contextuais (Transformers) oferece uma cobertura mais robusta dos padrões de desinformação. No eixo de confiabilidade, enquanto o meta-learner padrão (linha azul) já apresentava boa calibração ($\text{ECE} = 3{,}01\%$), a aplicação da calibração isotônica (linha verde) ajustou as probabilidades para aderirem quase perfeitamente à diagonal ideal, reduzindo o ECE para \textbf{0,16\%}.
+
+Isso indica que o sistema final não é apenas preciso na classificação, mas também altamente confiável em suas estimativas de probabilidade, uma característica essencial para sistemas de apoio à decisão em moderação de conteúdo, onde a distinção entre incerteza e confiança é vital.
+
+Uma leitura aprofundada das métricas avançadas da Tabela \ref{tab:lodo_metrics} revela cinco achados complementares relevantes para implantação real:
+\begin{itemize}
+    \item \textbf{Longformer — qualidade probabilística global vs. calibração local:} embora apresente $\text{ECE} = 14{,}65\%$, o Longformer obtém os melhores valores globais de \textbf{Brier (0,0976)} e \textbf{NLL (0,4785)}, superando amplamente os demais modelos em qualidade probabilística agregada, discriminação ($\text{AUROC} = 0{,}9316$) e ranking ($\text{AUPRC} = 0{,}9282$).
+    \item \textbf{BERT — bom ranqueador penalizado por limiar/calibração:} apesar do F1-Macro de 0,8087, o BERT registra \textbf{AUPRC = 0,9010}. Essa diferença indica que o modelo ordena bem as amostras, sendo penalizado principalmente pelo ponto de corte padrão e pela superconfiança ($\text{ECE} = 21{,}20\%$).
+    \item \textbf{TF-IDF + LR — baseline competitivo e probabilisticamente saudável:} mesmo frente aos \textit{Transformers}, mantém \textbf{AUPRC = 0,8337}, \textbf{NLL = 0,6070} (2º melhor da tabela) e \textbf{ECE = 8,99\%}. Isso o consolida como forte opção de baixo custo/latência em produção e excelente \textit{backbone} para o \textit{ensemble}.
+    \item \textbf{Escolha do classificador com embeddings estáticos:} o desempenho inferior não decorre apenas do GloVe, mas também do \textit{learner}. O GloVe 100d + XGBoost supera o GloVe 300d + RF tanto em F1-Macro (0,6971 vs. 0,6724) quanto em AUPRC (0,7696 vs. 0,7295), mantendo NLL e Brier em faixa competitiva.
+    \item \textbf{Estabilidade estatística:} os intervalos de confiança de 95\% são estreitos em todos os modelos (ex.: Longformer [0,887, 0,892]; BERT [0,806, 0,811]), sinalizando baixa variância e elevada solidez empírica das conclusões.
+\end{itemize}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.0\linewidth]{img/stacking.png}
+    \caption{Stacking}
+    \label{fig:stacking}
+\end{figure}
+
+\begin{table*}[htbp]
+    \centering
+    \caption{Tabela de Métricas Avançadas}
+    \label{tab:lodo_metrics}
+    % resizebox ajusta a tabela à largura do texto (textwidth)
+    \resizebox{\textwidth}{!}{
+        \begin{tabular}{lcccccccccc}
+            \toprule
+            \textbf{Modelo} & \textbf{F1-Macro} & \textbf{F1 CI (95\%)} & \textbf{AUPRC} & \textbf{AUPRC CI (95\%)} & \textbf{AUROC} & \textbf{Acc Balanç.} & \textbf{MCC} & \textbf{NLL ($\downarrow$)} & \textbf{Brier ($\downarrow$)} & \textbf{ECE ($\downarrow$) \%} \\
+            \midrule
+            Longformer & 0.8894 & [0.887, 0.892] & 0.9282 & [0.925, 0.931] & 0.9316 & 0.8894 & 0.7790 & 0.4785 & 0.0976 & 14.6483 \\
+            BERT Fine-Tuning & 0.8087 & [0.806, 0.811] & 0.9010 & [0.898, 0.904] & 0.8899 & 0.8090 & 0.6192 & 0.8747 & 0.1728 & 21.2033 \\
+            TF-IDF + LR & 0.7633 & [0.760, 0.766] & 0.8337 & [0.830, 0.838] & 0.8364 & 0.7633 & 0.5266 & 0.6070 & 0.1766 & 8.9893 \\
+            GloVe 100d + XGBoost & 0.6971 & [0.694, 0.700] & 0.7696 & [0.765, 0.774] & 0.7691 & 0.6973 & 0.3950 & 0.6185 & 0.2058 & 9.4087 \\
+            Bag of Words + NB & 0.6780 & [0.675, 0.681] & 0.7068 & [0.702, 0.712] & 0.7112 & 0.6793 & 0.3612 & 6.1455 & 0.3068 & 23.2307 \\
+            GloVe 300d + RF & 0.6724 & [0.669, 0.676] & 0.7295 & [0.725, 0.734] & 0.7293 & 0.6734 & 0.3484 & 0.6182 & 0.2134 & 5.8761 \\
+            \bottomrule
+        \end{tabular}
+    }
+\end{table*}
+
+\subsection{Análise de Robustez e Vazamento de Fonte (Source Leakage)}
+Para investigar se o alto desempenho dos modelos era derivado de características linguísticas genuínas ou apenas da memorização de nomes de veículos midiáticos (viés de fonte), realizamos um experimento de ablação focado no vazamento de fonte (source leakage).
+
+Comparamos o desempenho de um modelo de referência (TF-IDF + Regressão Logística) em dois cenários:
+
+Texto Original: Contendo nomes de veículos e entidades (ex: "Reuters", "CNN").
+
+Texto Mascarado: Onde entidades nomeadas (ORG, GPE) foram removidas ou substituídas por tokens genéricos durante o pré-processamento.
+
+Os resultados mostraram uma resiliência notável do modelo. A acurácia caiu marginalmente de 94.32\% (Original) para 93.53\% (Mascarado), uma redução de menos de 1 ponto percentual. Isso demonstra que, embora o modelo extraia algum sinal da fonte, a vasta maioria do seu poder preditivo provém da análise estrutural e semântica do conteúdo da notícia, confirmando a robustez da abordagem proposta contra o viés de fonte.
+
+\section{Explicabilidade dos modelos}
+
+No cenário atual de crescente adoção de modelos de Inteligência Artificial (IA) em domínios críticos como saúde, finanças, justiça e segurança, a capacidade de compreender o funcionamento interno e justificar as decisões desses sistemas tornou-se tão crucial quanto seu desempenho preditivo. A explicabilidade em modelos de IA, frequentemente referida como Explainable AI (XAI), constitui o campo de estudo dedicado a tornar os sistemas de IA mais transparentes, interpretáveis e compreensíveis para os seres humanos \cite{b9} \cite{b10}.
+
+A explicabilidade visa desmistificar os "modelos caixa-preta" — aqueles cuja complexidade algorítmica, como redes neurais profundas ou ensembles com múltiplos componentes, impede uma compreensão intuitiva de como as entradas são transformadas em saídas. Um modelo explicável permite que os stakeholders não apenas compreendam o que o modelo previu, mas também por que ele chegou àquela conclusão específica. Isso pode envolver a identificação das características mais influentes para uma determinada decisão, a compreensão de como diferentes features interagem entre si, ou a visualização do processo de raciocínio interno do modelo \cite{b11}.
+
+Para tornar a avaliação auditável (Q3) e verificar se os modelos baseiam suas decisões em padrões linguísticos legítimos em vez de atalhos superficiais, as Figuras \ref{fig:rl-w2vec}--\ref{fig:lr-tf-idf} apresentam análises SHAP (\textit{SHapley Additive exPlanations}) para quatro combinações clássicas. O SHAP atribui a cada termo uma contribuição marginal positiva ou negativa na predição individual, fundamentada na teoria dos jogos cooperativos.
+
+Em termos práticos de interpretação:
+\begin{itemize}
+    \item \textbf{Random Forest + embeddings} (Figura \ref{fig:rl-w2vec}): o gráfico resume o impacto das dimensões latentes do embedding sobre a saída, demonstrando que a decisão resulta de combinações distribuídas de características semânticas em vez de uma única palavra isolada.
+    \item \textbf{Naive Bayes + BoW} (Figura \ref{fig:ng-bow}) e \textbf{Regressão Logística + TF-IDF} (Figura \ref{fig:lr-tf-idf}): permitem inspecionar diretamente quais tokens de maior peso empurram a probabilidade para a classe falsa ou verdadeira, servindo como camada de auditoria contra vieses lexicais e nomes de veículos de mídia.
+    \item \textbf{XGBoost + GloVe} (Figura \ref{fig:xgboost-glove}): evidencia interações não lineares entre dimensões semânticas, explicando parte de seu ganho frente ao Random Forest na Tabela \ref{tab:lodo_metrics}.
+\end{itemize}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/shap-rf-w2vec.png}
+    \caption{SHAP: Random Forest com Embeddings (Word2Vec)}
+    \label{fig:rl-w2vec}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/shap-nb-bow.png}
+    \caption{SHAP: Naive Bayes com Bag of Words}
+    \label{fig:ng-bow}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1\linewidth]{img/shap-xgboost-glove.png}
+    \caption{SHAP: XGBoost com GloVe}
+    \label{fig:xgboost-glove}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1\linewidth]{img/shap-lr-tf-idf.png}
+    \caption{SHAP: Regressão Logistica com TF-IDF}
+    \label{fig:lr-tf-idf}
+\end{figure}
+
+\section{Trabalhos Futuros}
+Com base nos resultados obtidos, foram identificadas algumas limitações que precisam ser endereçadas e que podem servir de base para pesquisas futuras como, por exemplo: 1) Otimização Automatizada de Hiperparâmetros; 2) Expansão de arquiteturas híbridas; 3) Generalização para outros idiomas e domínios; 4) Explicabilidade e robustez; e por fim, 5) Desempenho e preempção.  
+
+Com relação ao primeiro gap de pesquisa, identificamos a possibilidade de aplicar frameworks como Optuna para automatizar a busca de hiperparâmetros críticos (\textit{e.g.}, taxa de aprendizado, tamanho de \textit{batch}, arquitetura de camadas em redes neurais), visando superar os 99.95\% de acurácia alcançados. Estudos preliminares sugerem ganhos de 1-3\% em tarefas similares \cite{b4}. Além disso, é possível realizar a seleção adaptativa e dinâmica de \textit{Embeddings} conforme características do dataset, combinando vantagens de modelos contextuais e estáticos.
+
+Já com relação ao segundo, o uso de outras arquiteturas híbridas como a CNN-RNN-Optimized com blocos residuais (ResNet) e mecanismos de atenção, utilizando otimização bayesiana para equilibrar profundidade e custo computacional podem levar a resolver a limitação da ResNet em dados textuais identificada no estudo original. Por outro lado, o uso de modelos multimodais podem ajudar a integrar metadados (\textit{e.g.}, credibilidade da fonte, dados temporais) com NLP usando redes neurais gráficas (GNNs), otimizando fusão de features via Optuna.
+
+No terceiro item, envolve o uso de transfer learning para idiomas com baixos recursos com possibilidade de adaptar o modelo para idiomas como o indonésio (citado no estudo original) usando técnicas de \textit{few-shot learning} e otimização de adaptação de domínio. Além disso, a detecção cross-platform pode ser usada para validar o modelo em redes sociais emergentes (\textit{e.g.}, Threads, Bluesky) com ajuste fino bayesiano para padrões linguísticos específicos de cada plataforma.
+
+No quarto, o uso de defesa contra adversários auxilia na implementação de técnicas de \textit{adversarial training} com otimização de parâmetros de perturbação textual para aumentar a robustez contra ataques de falsificação sofisticados.
+
+Por fim, no que diz respeito a parte de desempenho e preempção a otimização da latência usando técnicas de \textit{pruning} e quantização com busca bayesiana, visando dispositivos móveis ou sistemas de monitoramento contínuo pode auxiliar no processo de profilling e customização por dispositivo. Outro ponto importante é desenvolvimento de pipelines que combinem análise de tendências (\textit{trend analysis}) com modelos de deep learning ajustados para prever surtos de fake news antes da viralização.
+
+\vspace{0.2cm}
+\noindent \footnotesize{\textit{Nota: A integração de Optuna e métodos bayesianos permitiria não apenas melhorar métricas, mas também reduzir o tempo de experimentação em até 70\% conforme benchmarks recentes \cite{b5}.}}
+
+\section{Considerações Finais}
+
+Este estudo revisitou a tarefa de detecção de \textit{fake news} sob uma ótica rigorosa de generalização, confiabilidade e auditabilidade. Em relação à \textbf{Q1 (Generalização)}, ao contrastar a validação tradicional (\textit{holdout}) com a estratégia \textit{Leave-One-Dataset-Out} (LODO), demonstramos que métricas otimistas intra-domínio (acima de 98\%) mascaram a fragilidade dos modelos em dados inéditos. Sob LODO, o \textbf{Longformer} destacou-se com a menor queda de desempenho (98,65\% $\rightarrow$ 83,08\% no cenário pré-otimização, $\Delta = -15{,}57$ p.p.; liderança mantida em 78,03\% pós-otimização e 0,8894 de F1-Macro nas métricas avançadas, com $\text{AUPRC} = 0{,}9282$), além de demonstrar maior escalabilidade na curva de aprendizagem. Paralelamente, o baseline clássico TF-IDF + Regressão Logística confirmou-se uma alternativa competitiva e probabilisticamente saudável ($\text{NLL} = 0{,}6070$; $\text{ECE} = 8{,}99\%$).
+
+Quanto à \textbf{Q2 (Confiabilidade)}, evidenciamos que os melhores modelos neurais apresentam qualidade probabilística global elevada (Longformer: $\text{Brier} = 0{,}0976$; $\text{NLL} = 0{,}4785$), porém sofrem de superconfiança local ($\text{ECE} > 14\%$). A implementação do \textit{ensemble} por \textit{stacking} com calibração isotônica corrigiu essa distorção, reduzindo o ECE para 0,16\% e elevando o F1-score para 0,8924.
+
+Por fim, quanto à \textbf{Q3 (Robustez a atalhos e auditabilidade)}, o experimento de ablação com mascaramento de entidades (NER) registrou queda marginal abaixo de 1 p.p. (94,32\% $\rightarrow$ 93,53\%), e as análises SHAP permitiram auditar os atributos determinantes nas predições. Conclui-se que avançar na detecção automática de desinformação exige protocolos de validação hostis ao viés de domínio, calibração probabilística e transparência decisória — pilares que o framework proposto reúne para sistemas de IA confiáveis e auditáveis.
+
+\newpage
+
+\begin{thebibliography}{00}
+\bibitem{b1} I. Kadek Sastrawan, I. P. A. Bayupati, and Dewa Made Sri Arsa, ``Detection of Fake News Using Deep Learning CNN--RNN Based Methods'' ICT Express, vol. 8, pp. 396--408, 2022. Available: https://www.sciencedirect.com/science/article/pii/S2405959521001375.
+
+\bibitem{b2} P.C. Verhoef, T. Broekhuizen, Y. Bart, A. Bhattacharya, J. Qi Dong, N. Fabian, and M. Haenlein, ``Digital transformation: A multidisciplinary reflection and research agenda'', J. Bus. Res., vol. 122, pp. 889--901, 2019. Available: http://dx.doi.org/10.1016/j.jbusres.2019.09.022.
+
+\bibitem{b3} Z. Zhang, R. Sun, C. Zhao, J. Wang, C.K. Chang, and B.B. Gupta, ``CyVOD: A novel trinity multimedia social network scheme'', Multimedia Tools Appl., vol. 76, pp. 18513--18529, 2017. Available: http://dx.doi.org/10.1007/s11042-016-4162-z.
+
+\bibitem{b4} OPTUNA, ``Optimize Your Optimization'', 2025. Available: https://optuna.org/.
+
+\bibitem{b5} OPTUNA DOCS. ``Optuna: A hyperparameter optimization framework'', 2025. Available: https://optuna.readthedocs.io/en/stable/.
+
+\bibitem{b6} H. Ahmed, I. Traore, S. Saad. ``Detection of Online Fake News using N-Gram Analysis and Machine Learning Techniques'', in: Lect. Notes Comput. Sci. (Including Subser. Lect. Notes Artif. Intell. Lect. Notes
+Bioinformatics), pp. 127–138, 2017. Available: http://dx.doi.org/10.1007/978-3-319-69155-8\_9.
+
+\bibitem{b7} R.K. Kaliyar, A. Goswami, P. Narang, S. Sinha. ``FNDNet – A deep convolutional neural network for fake news detection''. Cogn. Syst. Res. 61 (2020) 32–44, http://dx.doi.org/10.1016/j.cogsys.2019.12.005.
+
+\bibitem{b8} Takuya Akiba, Shotaro Sano, Toshihiko Yanase, Takeru Ohta, and Masanori Koyama. 2019. ``Optuna: A Next-generation Hyperparameter Optimization Framework''. In Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining (KDD '19), https://doi.org/10.1145/3292500.3330701.
+
+\bibitem{b9} Marco Tulio Ribeiro, Sameer Singh and Carlos Guestrin. 2016. ``Why Should I Trust You?: Explaining the Predictions of Any Classifier''.In Proceedings of the 22nd ACM SIGKDD international conference on knowledge discovery and data mining (pp. 1135-1144), https://arxiv.org/abs/1602.04938.
+
+\bibitem{b10} Scott M. Lundberg and Su-In Lee. 2017. ``A unified approach to interpreting model predictions''. In Proceedings of the 31st International Conference on Neural Information Processing Systems (NIPS'17). Curran Associates Inc., Red Hook, NY, USA, 4768–4777, https://dl.acm.org/doi/10.5555/3295222.3295230.
+
+\bibitem{b11} Christopher Molnar. ``Interpretable Machine Learning''. 2020. Leanpub, https://books.google.com.br/books?id=jBm3DwAAQBAJ.
+
+\bibitem{b12} Wolf et. al. ``Transformers: State-of-the-Art Natural Language Processing''. 2020, Association for Computational Linguistics, https://aclanthology.org/2020.emnlp-demos.6/.
+
+\bibitem{b13} BOUKE, Mohamed Aly; ZAID, Saleh Ali; ABDULLAH, Azizol. ``Implications of data leakage in machine learning preprocessing: a multi-domain investigation''. 2024.
+
+\bibitem{b14} SUN, Paco. ``Leave-One-Out Cross-Validation Explained''. 2025. Available at: https://medium.com/@pacosun/one-out-all-in-leave-one-out-cross-validation-explained-409df5ff6385
+
+\bibitem{b15} Zadrozny, Bianca, and Charles Elkan.``Transforming classifier scores into accurate multiclass probability estimates''. Proceedings of the eighth ACM SIGKDD international conference on Knowledge discovery and data mining. 2002.
+
+\bibitem{b16} Alexandru Niculescu-Mizil and Rich Caruana. 2005. ``Predicting good probabilities with supervised learning''. In Proceedings of the 22nd international conference on Machine learning (ICML '05). Association for Computing Machinery, New York, NY, USA, 625–632. https://doi.org/10.1145/1102351.1102430
+
+\bibitem{b17} Chuan Guo, Geoff Pleiss, Yu Sun, and Kilian Q. Weinberger. 2017. ``On calibration of modern neural networks''. In Proceedings of the 34th International Conference on Machine Learning - Volume 70 (ICML'17). JMLR.org, 1321–1330.
+
+\bibitem{b18} Beltagy, Iz and Peters, Matthew and Cohan, Arman. (2020). Longformer: The Long-Document Transformer. 10.48550/arXiv.2004.05150.
+
+\bibitem{b19} Schuster, Tal et al. ``Towards Debiasing Fact Verification Models." Conference on Empirical Methods in Natural Language Processing (2019).
+
+\bibitem{b20} C. Wohlin, P. Runeson, M. Höst, M. C. Ohlsson, B. Regnell, and A. Wesslén, Experimentation in Software Engineering. Springer Science \& Business Media, 2012.
+
+\bibitem{b21} Chicco, D., Jurman, G. The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation. BMC Genomics 21, 6 (2020). https://doi.org/10.1186/s12864-019-6413-7.
+
+\bibitem{b22} Jesse Davis and Mark Goadrich. 2006. The relationship between Precision-Recall and ROC curves. In Proceedings of the 23rd international conference on Machine learning (ICML '06). Association for Computing Machinery, New York, NY, USA, 233–240. https://doi.org/10.1145/1143844.1143874.
+
+\end{thebibliography}
+
+\vspace{12pt}
+
+\end{document}

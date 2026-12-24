@@ -1,0 +1,48 @@
+FAKE NEWS DATASET - METADATA
+========================================
+
+--- PROCESSED_DATE ---
+2025-12-22 18:53:33
+
+--- TOTAL_RECORDS ---
+76537
+
+--- PROCESSED_FILES ---
+8
+
+--- LABEL_DISTRIBUTION ---
+{
+    "0": 38434,
+    "1": 38103
+}
+
+--- SOURCE_DISTRIBUTION ---
+{
+    "ISOT Fake News Dataset": 45386,
+    "Fake News Dataset": 20681,
+    "Fake or Real News Dataset": 6332,
+    "Fake News Detection Dataset": 4138
+}
+
+--- SOURCE_LABEL_CROSSTAB ---
+{
+    "0": {
+        "Fake News Dataset": 10302,
+        "Fake News Detection Dataset": 2120,
+        "Fake or Real News Dataset": 3161,
+        "ISOT Fake News Dataset": 22851
+    },
+    "1": {
+        "Fake News Dataset": 10379,
+        "Fake News Detection Dataset": 2018,
+        "Fake or Real News Dataset": 3171,
+        "ISOT Fake News Dataset": 22535
+    }
+}
+
+--- TEXT_STATS ---
+{
+    "avg_length": 2197.3433633406066,
+    "min_length": 1,
+    "max_length": 77745
+}
