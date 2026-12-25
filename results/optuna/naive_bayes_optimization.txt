@@ -1,31 +1,31 @@
 RESULTADOS DA OTIMIZAÇÃO - NAIVE BAYES
 ==================================================
 
-Melhor F1-Score: 0.8902
+Melhor F1-Score: 0.8955
 Melhores Parâmetros:
    - ngram_range: (1, 2)
-   - max_features: 15670
-   - alpha: 0.11573947895325165
-   - fit_prior: True
+   - max_features: 19681
+   - alpha: 0.010005238965911052
+   - fit_prior: False
 
 Todos os Trials:
-Trial 0: F1=0.8590, Params={'ngram_range': (1, 1), 'max_features': 5597, 'alpha': 5.1023809859860245, 'fit_prior': True}
-Trial 1: F1=0.8650, Params={'ngram_range': (1, 1), 'max_features': 7734, 'alpha': 1.3137201844527082, 'fit_prior': True}
-Trial 2: F1=0.8600, Params={'ngram_range': (1, 1), 'max_features': 5538, 'alpha': 0.028743285491722035, 'fit_prior': False}
-Trial 3: F1=0.8749, Params={'ngram_range': (1, 1), 'max_features': 18597, 'alpha': 0.023197301925996183, 'fit_prior': True}
-Trial 4: F1=0.8734, Params={'ngram_range': (1, 1), 'max_features': 13450, 'alpha': 1.444868805530214, 'fit_prior': False}
-Trial 5: F1=0.8606, Params={'ngram_range': (1, 1), 'max_features': 5552, 'alpha': 0.0340978874582413, 'fit_prior': False}
-Trial 6: F1=0.8751, Params={'ngram_range': (1, 1), 'max_features': 9779, 'alpha': 0.027412644376842397, 'fit_prior': False}
-Trial 7: F1=0.8758, Params={'ngram_range': (1, 1), 'max_features': 18148, 'alpha': 0.010827064160708088, 'fit_prior': True}
-Trial 8: F1=0.8850, Params={'ngram_range': (1, 2), 'max_features': 19942, 'alpha': 3.2734169615268547, 'fit_prior': True}
-Trial 9: F1=0.8625, Params={'ngram_range': (1, 1), 'max_features': 7444, 'alpha': 7.860925660258421, 'fit_prior': False}
-Trial 10: F1=0.8829, Params={'ngram_range': (1, 2), 'max_features': 13296, 'alpha': 0.3020339859772968, 'fit_prior': True}
-Trial 11: F1=0.8880, Params={'ngram_range': (1, 2), 'max_features': 14606, 'alpha': 0.1948477922347384, 'fit_prior': True}
-Trial 12: F1=0.8877, Params={'ngram_range': (1, 2), 'max_features': 14353, 'alpha': 0.18632267877654166, 'fit_prior': True}
-Trial 13: F1=0.8883, Params={'ngram_range': (1, 2), 'max_features': 14296, 'alpha': 0.15902965813751224, 'fit_prior': True}
-Trial 14: F1=0.8833, Params={'ngram_range': (1, 2), 'max_features': 11100, 'alpha': 0.11600065937947476, 'fit_prior': True}
-Trial 15: F1=0.8902, Params={'ngram_range': (1, 2), 'max_features': 15670, 'alpha': 0.11573947895325165, 'fit_prior': True}
-Trial 16: F1=0.8896, Params={'ngram_range': (1, 2), 'max_features': 16263, 'alpha': 0.6688433540932771, 'fit_prior': True}
-Trial 17: F1=0.8883, Params={'ngram_range': (1, 2), 'max_features': 16363, 'alpha': 0.7426532957263338, 'fit_prior': True}
-Trial 18: F1=0.8770, Params={'ngram_range': (1, 2), 'max_features': 11939, 'alpha': 0.594396135835553, 'fit_prior': True}
-Trial 19: F1=0.8792, Params={'ngram_range': (1, 2), 'max_features': 8562, 'alpha': 0.507594021214552, 'fit_prior': True}
+Trial 0: F1=0.8731, Params={'ngram_range': (1, 1), 'max_features': 13578, 'alpha': 0.26133699244553704, 'fit_prior': True}
+Trial 1: F1=0.8710, Params={'ngram_range': (1, 2), 'max_features': 18994, 'alpha': 9.105085583442566, 'fit_prior': True}
+Trial 2: F1=0.8851, Params={'ngram_range': (1, 2), 'max_features': 12970, 'alpha': 0.15551595090676218, 'fit_prior': True}
+Trial 3: F1=0.8606, Params={'ngram_range': (1, 1), 'max_features': 5042, 'alpha': 0.04222006616584192, 'fit_prior': True}
+Trial 4: F1=0.8600, Params={'ngram_range': (1, 1), 'max_features': 5909, 'alpha': 3.006787365597846, 'fit_prior': True}
+Trial 5: F1=0.8688, Params={'ngram_range': (1, 2), 'max_features': 6895, 'alpha': 7.466831834051371, 'fit_prior': False}
+Trial 6: F1=0.8722, Params={'ngram_range': (1, 1), 'max_features': 10655, 'alpha': 0.6530113186635952, 'fit_prior': False}
+Trial 7: F1=0.8729, Params={'ngram_range': (1, 1), 'max_features': 10034, 'alpha': 0.12803372772376434, 'fit_prior': True}
+Trial 8: F1=0.8839, Params={'ngram_range': (1, 2), 'max_features': 10662, 'alpha': 0.11570936223811312, 'fit_prior': False}
+Trial 9: F1=0.8927, Params={'ngram_range': (1, 2), 'max_features': 15408, 'alpha': 0.022524036451358875, 'fit_prior': True}
+Trial 10: F1=0.8952, Params={'ngram_range': (1, 2), 'max_features': 19746, 'alpha': 0.011423342085974219, 'fit_prior': False}
+Trial 11: F1=0.8952, Params={'ngram_range': (1, 2), 'max_features': 19818, 'alpha': 0.010567528129099717, 'fit_prior': False}
+Trial 12: F1=0.8955, Params={'ngram_range': (1, 2), 'max_features': 19681, 'alpha': 0.010005238965911052, 'fit_prior': False}
+Trial 13: F1=0.8939, Params={'ngram_range': (1, 2), 'max_features': 16328, 'alpha': 0.010107378521387244, 'fit_prior': False}
+Trial 14: F1=0.8917, Params={'ngram_range': (1, 2), 'max_features': 16421, 'alpha': 0.04151112951426882, 'fit_prior': False}
+Trial 15: F1=0.8795, Params={'ngram_range': (1, 2), 'max_features': 8084, 'alpha': 0.9493553146274154, 'fit_prior': False}
+Trial 16: F1=0.8851, Params={'ngram_range': (1, 2), 'max_features': 12656, 'alpha': 0.036794621131406344, 'fit_prior': False}
+Trial 17: F1=0.8942, Params={'ngram_range': (1, 2), 'max_features': 18081, 'alpha': 0.019335102037037626, 'fit_prior': False}
+Trial 18: F1=0.8826, Params={'ngram_range': (1, 2), 'max_features': 8145, 'alpha': 0.07159475536779199, 'fit_prior': False}
+Trial 19: F1=0.8908, Params={'ngram_range': (1, 2), 'max_features': 14266, 'alpha': 0.01934595816986399, 'fit_prior': False}

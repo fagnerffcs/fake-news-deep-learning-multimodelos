@@ -1,0 +1,17 @@
+RESULTADOS DA OTIMIZAÇÃO - Longformer
+============================================================
+
+Melhor F1-Score: 0.8000
+Melhores Parâmetros:
+   - learning_rate: 2.5493487386877406e-05
+   - batch_size: 4
+
+Todos os Trials:
+Trial 0: F1=0.8000
+   learning_rate: 2.5493487386877406e-05
+   batch_size: 4
+
+Trial 1: F1=0.6959
+   learning_rate: 2.6814546562475554e-05
+   batch_size: 4
+

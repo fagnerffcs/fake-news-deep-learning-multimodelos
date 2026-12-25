@@ -1,104 +1,104 @@
 RESULTADOS DA OTIMIZAÇÃO - XGBOOST
 ============================================================
 
-Melhor F1-Score: 0.8050
+Melhor F1-Score: 0.8088
 Melhores Parâmetros:
-   - learning_rate: 0.15680313358169595
-   - max_depth: 10
-   - subsample: 0.9322330491308201
-   - n_estimators: 297
-   - colsample_bytree: 0.9004011028906939
-   - reg_alpha: 1.4473276181978695e-07
-   - reg_lambda: 2.6697034161054803e-06
+   - learning_rate: 0.17120556723836755
+   - max_depth: 6
+   - subsample: 0.8490742628336593
+   - n_estimators: 274
+   - colsample_bytree: 0.6499614408548955
+   - reg_alpha: 0.004377838824492034
+   - reg_lambda: 2.468432701727224e-08
 
 Todos os Trials:
-Trial 0: F1=0.7946
-   learning_rate: 0.2711237756309018
+Trial 0: F1=0.8010
+   learning_rate: 0.022321046731530375
+   max_depth: 9
+   subsample: 0.5297587450772465
+   n_estimators: 283
+   colsample_bytree: 0.6393923144091749
+   reg_alpha: 7.267444341405892e-07
+   reg_lambda: 0.0068133751617236015
+
+Trial 1: F1=0.8088
+   learning_rate: 0.17120556723836755
    max_depth: 6
-   subsample: 0.8975165479996428
-   n_estimators: 265
-   colsample_bytree: 0.817932534083829
-   reg_alpha: 8.838669147261527e-05
-   reg_lambda: 1.5945798204847597e-07
+   subsample: 0.8490742628336593
+   n_estimators: 274
+   colsample_bytree: 0.6499614408548955
+   reg_alpha: 0.004377838824492034
+   reg_lambda: 2.468432701727224e-08
 
-Trial 1: F1=0.8047
-   learning_rate: 0.1513334065347192
-   max_depth: 8
-   subsample: 0.6104604737402473
-   n_estimators: 153
-   colsample_bytree: 0.8725391893906937
-   reg_alpha: 7.41045819994074e-06
-   reg_lambda: 3.2699981954090924e-07
+Trial 2: F1=0.7975
+   learning_rate: 0.03284397225290803
+   max_depth: 10
+   subsample: 0.7371454568785256
+   n_estimators: 275
+   colsample_bytree: 0.6585081417517584
+   reg_alpha: 0.09146092436163994
+   reg_lambda: 0.00012613529762635023
 
-Trial 2: F1=0.8015
-   learning_rate: 0.2004377301702232
-   max_depth: 5
-   subsample: 0.5978484698998477
-   n_estimators: 150
-   colsample_bytree: 0.6667243145135651
-   reg_alpha: 3.7102032007036614e-07
-   reg_lambda: 0.00029741161047022063
+Trial 3: F1=0.7968
+   learning_rate: 0.16326310961807322
+   max_depth: 7
+   subsample: 0.9063467155120165
+   n_estimators: 128
+   colsample_bytree: 0.8507824102530702
+   reg_alpha: 0.014699004342720881
+   reg_lambda: 3.527782917089179e-05
 
-Trial 3: F1=0.7549
-   learning_rate: 0.012278389629132849
-   max_depth: 5
-   subsample: 0.8157659675267868
-   n_estimators: 115
-   colsample_bytree: 0.6473063216928789
-   reg_alpha: 0.0008630412331348945
-   reg_lambda: 0.0007512313796325061
-
-Trial 4: F1=0.7575
-   learning_rate: 0.015390872391898769
-   max_depth: 5
-   subsample: 0.9502181188656561
-   n_estimators: 103
-   colsample_bytree: 0.9130550876533305
-   reg_alpha: 0.0296112446499782
-   reg_lambda: 0.04131043029678023
-
-Trial 5: F1=0.7581
-   learning_rate: 0.0444534318251352
+Trial 4: F1=0.7958
+   learning_rate: 0.11862494606359472
    max_depth: 3
-   subsample: 0.903814026824163
-   n_estimators: 103
-   colsample_bytree: 0.530344644907082
-   reg_alpha: 0.5461691749732951
-   reg_lambda: 0.0001294721627816862
+   subsample: 0.6141858745161515
+   n_estimators: 177
+   colsample_bytree: 0.7655613144378686
+   reg_alpha: 0.00012744350728177773
+   reg_lambda: 0.04004646527757738
 
-Trial 6: F1=0.7962
-   learning_rate: 0.13649208024441298
-   max_depth: 10
-   subsample: 0.7112706449079687
-   n_estimators: 149
-   colsample_bytree: 0.5055934370834199
-   reg_alpha: 1.2114747618781486e-07
-   reg_lambda: 2.3227741268313105e-05
+Trial 5: F1=0.7880
+   learning_rate: 0.016227691028780078
+   max_depth: 7
+   subsample: 0.6181445230384579
+   n_estimators: 176
+   colsample_bytree: 0.9144038014237029
+   reg_alpha: 0.06954620007654874
+   reg_lambda: 5.479688549480715e-07
 
-Trial 7: F1=0.7739
-   learning_rate: 0.014322553409262858
+Trial 6: F1=0.7934
+   learning_rate: 0.03371982917199914
+   max_depth: 8
+   subsample: 0.6792160423771807
+   n_estimators: 121
+   colsample_bytree: 0.7869450355062428
+   reg_alpha: 6.700392234930936e-08
+   reg_lambda: 6.18801503189461e-08
+
+Trial 7: F1=0.7936
+   learning_rate: 0.017808656210631584
+   max_depth: 6
+   subsample: 0.814867556452582
+   n_estimators: 281
+   colsample_bytree: 0.6871911292746564
+   reg_alpha: 0.08894475662807326
+   reg_lambda: 5.84558798252334e-06
+
+Trial 8: F1=0.7868
+   learning_rate: 0.013871195597846655
+   max_depth: 8
+   subsample: 0.8386871545886104
+   n_estimators: 219
+   colsample_bytree: 0.8276622558247118
+   reg_alpha: 0.06087786117727438
+   reg_lambda: 0.011943285553089033
+
+Trial 9: F1=0.7810
+   learning_rate: 0.021490241620276292
    max_depth: 5
-   subsample: 0.6464820100166717
-   n_estimators: 216
-   colsample_bytree: 0.8545938147329434
-   reg_alpha: 1.3974376236897982e-08
-   reg_lambda: 0.0005457757932285064
-
-Trial 8: F1=0.8042
-   learning_rate: 0.04548857727924716
-   max_depth: 10
-   subsample: 0.5744721412141898
-   n_estimators: 136
-   colsample_bytree: 0.8830842130789521
-   reg_alpha: 1.598334187679532e-08
-   reg_lambda: 1.0077498789980316e-06
-
-Trial 9: F1=0.8050
-   learning_rate: 0.15680313358169595
-   max_depth: 10
-   subsample: 0.9322330491308201
-   n_estimators: 297
-   colsample_bytree: 0.9004011028906939
-   reg_alpha: 1.4473276181978695e-07
-   reg_lambda: 2.6697034161054803e-06
+   subsample: 0.874483300315176
+   n_estimators: 212
+   colsample_bytree: 0.9771481332803427
+   reg_alpha: 2.672200336901076e-07
+   reg_lambda: 0.004315379649761358
 
