@@ -12,7 +12,7 @@ spacy==3.7.2
 click==8.1.7
 typer==0.9.4
 # Instalação offline do modelo (wheel incluso na raiz local):
-# pip install en_core_web_sm-3.7.1-py3-none-any.whl
+# pip install tmp/en_core_web_sm-3.7.1-py3-none-any.whl
 
 # Deep Learning & Transformers
 torch>=2.0.0
